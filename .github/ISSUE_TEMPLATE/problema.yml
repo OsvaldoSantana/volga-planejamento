@@ -1,0 +1,33 @@
+name: Problema na aplicação ou documentação
+description: Relate uma falha com contexto reproduzível.
+title: "[Problema] "
+body:
+  - type: markdown
+    attributes:
+      value: "Descreva o problema com dados fictícios. Não inclua credenciais nem informações privadas."
+  - type: input
+    id: area
+    attributes:
+      label: Área e versão
+      description: "Exemplo: login, obras, indicadores, importação ou documentação."
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir ou localizar
+      description: "Passos, arquivo, commit ou execução relevante."
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado observado e esperado
+      description: "Explique o impacto no planejamento e diferencie dado ausente de erro da aplicação."
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidência e limites
+      description: "Cole trechos sanitizados, links ou capturas; diga o que ainda não foi verificado."

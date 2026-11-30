@@ -1,36 +1,127 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Planejamento de instalações · Volga
 
-## Getting Started
+![Estado: implementação parcial](https://img.shields.io/badge/estado-implementa%C3%A7%C3%A3o_parcial-7c3aed) ![TypeScript](https://img.shields.io/badge/linguagem-TypeScript-57606a) ![Next.js 16](https://img.shields.io/badge/interface-Next.js_16-57606a) ![Banco: Supabase](https://img.shields.io/badge/banco-Supabase-57606a)
 
-First, run the development server:
+**Uma visão compartilhada da carteira de obras, das pendências e do histórico de interação da equipe de planejamento.** O projeto reúne dashboard, lista de obras e detalhes por obra em uma aplicação web com autenticação.
+
+| Quero… | Comece por… |
+| --- | --- |
+| Entender o que já existe | [Estado atual](#estado-atual) |
+| Executar em desenvolvimento | [Como começar](#como-começar) |
+| Entender os dados e componentes | [Arquitetura e glossário](docs/ARQUITETURA.md) |
+| Preparar banco ou importar uma planilha | [Configuração e importação](docs/CONFIGURACAO.md) |
+| Corrigir ou ampliar o projeto | [Como contribuir](CONTRIBUTING.md) |
+
+## Para quem serve
+
+Analistas de planejamento, responsáveis por projetos e pessoas que acompanham mobilização e andamento das instalações. Quem desenvolve o sistema encontra a interface, as consultas, as regras de acesso e as migrações do banco.
+
+A direção evidenciada pelo código é centralizar a situação das obras e seus registros. **Prioridades futuras, prazo de entrega e regime de manutenção estão a definir.**
+
+## Estado atual
+
+| Capacidade | Estado | Evidência no repositório |
+| --- | --- | --- |
+| Login e sessão | 🟢 Implementado | `src/app/login/`, `src/proxy.ts` |
+| Dashboard por status, situação do cronograma e PM | 🟢 Implementado | `src/app/(app)/page.tsx`, `src/lib/queries/dashboard.ts` |
+| Lista, detalhe e edição de obra; registro de eventos | 🟢 Implementado | `src/app/(app)/obras/`, `src/app/actions/` |
+| Banco e regras de acesso | 🟢 Versionados | Oito arquivos em `supabase/migrations/` |
+| Kanban | 🟡 A definir | `src/app/(app)/kanban/page.tsx` está vazio |
+| Configurações | 🟣 Estrutura preliminar | A página apresenta um texto; não implementa a administração das listas |
+| Homologação e testes automatizados | 🟡 A definir | O manifesto oferece `lint` e `build`, sem script de testes |
+
+> [!NOTE]
+> “Implementado” indica presença no código. Não significa que uma instalação específica, seu banco ou suas credenciais foram homologados.
+
+## Como começar
+
+### 1. Prepare o ambiente
+
+É necessário Node.js compatível com o Next.js do projeto, **pnpm 12.10.1**, Git e um banco Supabase de desenvolvimento. A versão do Node ainda não está fixada em `engines`; o gerenciador está declarado em [package.json](package.json).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/OsvaldoSantana/volga-planejamento.git
+cd volga-planejamento
+pnpm install --frozen-lockfile
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure sua instalação
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copie [.env.example](.env.example) para `.env.local` e preencha os valores do seu ambiente. No terminal Unix, use `cp .env.example .env.local`; no PowerShell, `Copy-Item .env.example .env.local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variável | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Endereço do projeto Supabase de desenvolvimento |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave pública esperada pelo código atual; o acesso depende das políticas do banco |
+| `SUPABASE_SERVICE_ROLE_KEY` | Opcional para a interface; somente para o importador administrativo no servidor |
 
-## Learn More
+Prepare as migrações e um usuário de teste conforme o [guia de configuração](docs/CONFIGURACAO.md). Preencher as variáveis não cria tabelas nem usuários.
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Abra a aplicação
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Abra <http://localhost:3000>. Sem sessão, a aplicação direciona para `/login`. Depois de entrar, explore o dashboard, abra **Obras**, selecione uma obra e consulte sua linha do tempo. A edição depende do papel atribuído ao usuário no banco.
 
-## Deploy on Vercel
+> [!WARNING]
+> O importador de Excel substitui eventos existentes das obras encontradas no banco. Leia a [explicação da importação](docs/CONFIGURACAO.md#importação-da-planilha) antes de executá-lo.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Como funciona
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```mermaid
+flowchart TD
+    U["Pessoa usuária"] --> A{"Sessão autenticada?"}
+    A -->|Não| L["Login pelo Supabase Auth"]
+    L --> A
+    A -->|Sim| P["Dashboard e obras"]
+    P --> Q["Consultas e indicadores"]
+    P --> E["Edição e registro de eventos"]
+    Q --> D["Postgres com políticas de acesso"]
+    E --> D
+```
+
+O Next.js organiza páginas e operações de servidor. O Supabase fornece autenticação e banco Postgres. A interface consulta uma visão de indicadores e usa operações de servidor para validar e gravar alterações. O [guia de arquitetura](docs/ARQUITETURA.md) explica esses termos, o modelo e os limites dos indicadores.
+
+## Mapa do repositório
+
+| Local | Responsabilidade |
+| --- | --- |
+| `src/app/` | Páginas, layouts e ações de servidor |
+| `src/components/volga/` | Componentes do domínio: obras, status, fases e eventos |
+| `src/components/ui/` | Elementos reutilizáveis da interface |
+| `src/lib/queries/` | Leituras da carteira e dos detalhes |
+| `src/lib/supabase/` | Clientes de conexão para navegador e servidor |
+| `supabase/migrations/` | Estrutura, catálogos, políticas e indicadores do banco |
+| `scripts/importar-excel.mjs` | Importação administrativa da planilha específica do projeto |
+| `docs/` | Arquitetura, configuração e explicações de manutenção |
+
+## Planejamento e decisões abertas
+
+Este quadro organiza o estado observado; **não estabelece novas entregas ou datas**.
+
+| Etapa | Situação | Próxima definição necessária |
+| --- | --- | --- |
+| Consulta da carteira e histórico | 🟢 Código disponível | Definir critérios de homologação com dados de teste |
+| Edição e registro de eventos por perfil | 🟢 Código disponível | Validar os papéis em uma instalação de desenvolvimento; criação de obras pelo importador administrativo |
+| Kanban e administração | 🟡 A definir | Confirmar escopo, prioridade e comportamento esperado |
+| Reprodutibilidade | 🟡 A definir | Fixar Node e escolher dados sintéticos de demonstração |
+| Distribuição e manutenção | 🟡 A definir | Confirmar licença, responsáveis e adequação dos arquivos operacionais à visibilidade pública |
+
+## Qualidade e contribuição
+
+```bash
+pnpm lint
+pnpm build
+```
+
+Esses são os comandos existentes. Uma mudança de interface também deve ser conferida no navegador; mudanças de banco precisam de validação em desenvolvimento. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para registrar evidências e limitações.
+
+## Licença
+
+Não há licença de distribuição definida. A escolha e a titularidade aplicável estão **a definir**; a visibilidade pública não é uma declaração de licença aberta.
+
+---
+
+**Legenda visual:** 🟢 Implementado/evidenciado · 🔵 Em andamento documentado · 🟡 Pendente/a definir · 🟣 Experimental · 🔴 Bloqueio/cuidado concreto. A cor sempre acompanha uma descrição textual.

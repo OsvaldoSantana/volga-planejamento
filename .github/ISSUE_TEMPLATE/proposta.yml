@@ -1,0 +1,24 @@
+name: Proposta de melhoria
+description: Relacione uma necessidade a um resultado verificável.
+title: "[Proposta] "
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema e público afetado
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Alteração proposta e evidência
+      description: "Diferencie uma ideia nova de uma decisão já registrada; inclua a referência."
+    validations:
+      required: true
+  - type: textarea
+    id: criterio
+    attributes:
+      label: Como saberemos que resolveu
+      description: "Indique o critério de aceitação e as dependências; datas não confirmadas ficam a definir."
+    validations:
+      required: true

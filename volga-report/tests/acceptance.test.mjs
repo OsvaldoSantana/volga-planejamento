@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../dist/worker.mjs';
+import {release,checkIds} from '../dist/acceptance.mjs';
+const origin='https://report.test', password='synthetic-only-password-not-a-secret-123';
+const auth='Basic '+btoa('homologacao:'+password);
+const headers={Authorization:auth,Origin:origin,'Content-Type':'application/json','X-Volga-Write':'1'};
+const writes=[];
+const env={HML_PASSWORD:password,DB:{prepare(sql){return {bind(...p){this.p=p;return this},async run(){writes.push({sql,p:this.p});return {success:true}}}}}};
+const request=(path,method='GET',h=headers,body)=>worker.fetch(new Request(origin+path,{method,headers:h,...(body===undefined?{}:{body:JSON.stringify(body)})}),env);
+const checks=Object.fromEntries(checkIds.map(k=>[k,true]));
+const good={release,declaredCorporate:true,checks};
+test('acceptance route and POST require authentication',async()=>{assert.equal((await request('/aceite','GET',{})).status,401);assert.equal((await request('/api/acceptance','POST',{},good)).status,401);const r=await request('/aceite');assert.equal(r.status,200);assert.match(await r.text(),/vr02-accept-run/);});
+test('rejects foreign origin and invalid evidence without persistence',async()=>{const n=writes.length;assert.equal((await request('/api/acceptance','POST',{...headers,Origin:'https://other.test'},good)).status,403);for(const bad of [{...good,declaredCorporate:false},{...good,checks:{health:true}},{...good,release:'old'}])assert.equal((await request('/api/acceptance','POST',headers,bad)).status,400);assert.equal(writes.length,n)});
+test('registers partial failure without approving',async()=>{const r=await request('/api/acceptance','POST',headers,{...good,checks:{...checks,png:false}});assert.equal(r.status,201);assert.equal((await r.json()).passed,false);assert.equal(writes.at(-1).p[2],0)});
+test('registers positive result only for nine positive checks and declaration',async()=>{const r=await request('/api/acceptance','POST',headers,good);assert.equal(r.status,201);assert.equal((await r.json()).passed,true);assert.equal(writes.at(-1).p[2],1);assert.deepEqual(JSON.parse(writes.at(-1).p[3]),checks)});

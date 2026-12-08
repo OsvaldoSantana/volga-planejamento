@@ -26,6 +26,7 @@ function gate(){
  window.vr02Draft=Boolean(alerts().length);
  window.vr02Warnings=alerts().join(" ");
  const png=byId('pngSave');
+ byId('jsonSave').disabled=busy||failed||Boolean(renderError);
  png.textContent=window.vr02Draft?'Exportar PNG de conferência':'Exportar PNG';
  png.disabled=Boolean(renderError)||pending();
  if(hml){const save=byId('onlineSave');save.disabled=localOnly||busy;save.title=localOnly?'Importação local: salvamento online desabilitado.':'Somente dados fictícios de homologação.';}
@@ -41,7 +42,7 @@ byId('vr02-run').addEventListener('click',async()=>{
  if(busy)return;const p=byId('vr02-prev').files[0],n=byId('vr02-current').files[0],c=byId('vr02-curve').files[0];
  if(!p||!n||!c||!byId('vr02-field-check').checked){msg('Selecione os três arquivos e confirme o campo ponderado e o recálculo do XLSX.',true);return;}
  if(!/\.mpp$/i.test(p.name)||!/\.mpp$/i.test(n.name)||!/\.xlsx$/i.test(c.name)||[p,n,c].some(f=>f.size>32*1024*1024||f.size===0)){msg('Tipos inválidos, arquivos vazios ou acima de 32 MiB.',true);return;}
- busy=true;localOnly=true;clearQA();gate();msg('Lendo arquivos e comparando revisões…');
+ busy=true;localOnly=true;window.vr02Epoch=(window.vr02Epoch||0)+1;clearQA();gate();msg('Lendo arquivos e comparando revisões…');
  try{const out=await importFiles(p,n,c,{weightedKey:weightedKey(Number(byId('vr02-weight').value)),planner:'',role:'Planejamento de Instalações'});
   // Keep machine-detected warnings outside the management artwork; the QA JSON retains them.
   const candidate={...out.report,verificationNote:''};const check=validate(candidate);
@@ -53,13 +54,13 @@ byId('vr02-run').addEventListener('click',async()=>{
 byId('vr02-review').addEventListener('change',e=>{reviewed=e.target.checked;gate();});
 byId('vr02-qa-download').addEventListener('click',()=>{if(!result)return;download(new Blob([JSON.stringify({schema:1,report:result.report,editor:structuredClone(state),qa:result.qa,reviewed,kind:alerts().length?'draft':'review'},null,2)],{type:'application/json'}),filename('qa.json'));});
 // Invalidate stale inputs; failed attempts never export the previous preview unnoticed.
-for(const id of ['vr02-prev','vr02-current','vr02-curve','vr02-weight','vr02-field-check'])byId(id).addEventListener('change',()=>{if(busy)return;failed=true;reviewed=false;byId('vr02-review').checked=false;msg('Seleção alterada. Execute a importação antes de exportar.');gate();});
+for(const id of ['vr02-prev','vr02-current','vr02-curve','vr02-weight','vr02-field-check'])byId(id).addEventListener('change',()=>{if(busy)return;localOnly=true;window.vr02Epoch=(window.vr02Epoch||0)+1;failed=true;reviewed=false;byId('vr02-review').checked=false;msg('Seleção alterada. Execute a importação antes de exportar.');gate();});
 // Any user-loaded JSON is local-only too. Opening an online demo explicitly resets local QA.
-byId('file')?.addEventListener('change',()=>{if(byId('file').files.length){localOnly=true;gate();}},true);
+byId('file')?.addEventListener('change',()=>{if(byId('file').files.length){localOnly=true;window.vr02Epoch=(window.vr02Epoch||0)+1;gate();}},true);
 window.addEventListener('vr02:json-loaded',()=>{localOnly=true;clearQA();if(state.verificationNote?.trim()){result={report:structuredClone(state),qa:{alerts:[state.verificationNote],oldCount:'—',newCount:'—',added:'—',removed:'—',altered:'—',cut:state.status,projectFinish:'—'}};state.verificationNote='';window.vr02Draft=true;setup();showQA(result);gate();}});
 window.addEventListener('vr02:demo-loaded',()=>{localOnly=false;clearQA();render();msg('Revisão fictícia carregada do histórico online.');});
 // Capture gates protect against existing toolbar handlers, including stale preview after invalid import.
 byId('pngSave').addEventListener('click',e=>{if(pending()){e.preventDefault();e.stopImmediatePropagation();msg('Conclua a importação e a conferência antes de exportar.',true);}},true);
 byId('onlineSave')?.addEventListener('click',e=>{if(localOnly||busy){e.preventDefault();e.stopImmediatePropagation();msg('Dados locais não podem ser gravados no banco de homologação.',true);}},true);
-document.addEventListener('input',e=>{if(result&&(e.target.dataset.meta||e.target.dataset.table||e.target.id==='sourceText')){reviewed=false;byId('vr02-review').checked=false;}queueMicrotask(gate);});document.addEventListener('click',e=>{if(result&&(e.target.closest('button')?.dataset.add||e.target.closest('button')?.dataset.remove||e.target.closest('button')?.dataset.paste)){reviewed=false;byId('vr02-review').checked=false;}queueMicrotask(gate);});
+document.addEventListener('input',e=>{if(e.target.dataset.meta||e.target.dataset.table||e.target.id==='sourceText')window.vr02Epoch=(window.vr02Epoch||0)+1;if(result&&(e.target.dataset.meta||e.target.dataset.table||e.target.id==='sourceText')){reviewed=false;byId('vr02-review').checked=false;}queueMicrotask(gate);});document.addEventListener('click',e=>{if(result&&(e.target.closest('button')?.dataset.add||e.target.closest('button')?.dataset.remove||e.target.closest('button')?.dataset.paste)){reviewed=false;byId('vr02-review').checked=false;}queueMicrotask(gate);});
 gate();

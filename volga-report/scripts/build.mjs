@@ -23,5 +23,5 @@ const html=assembleEditor(editor,importer,ui,logo);
 await mkdir(dist,{recursive:true});
 await writeFile(join(dist,'index.html'),html);
 await writeFile(join(dist,'assets.mjs'),'export const HTML='+JSON.stringify(html)+';\n');
-await copyFile(join(src,'worker.mjs'),join(dist,'worker.mjs'));
+for(const file of ['worker.mjs','acceptance.mjs','acceptance-fixtures.mjs'])await copyFile(join(src,file),join(dist,file));
 console.log('Built editor and Worker bundle into dist/');

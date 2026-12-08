@@ -1,4 +1,5 @@
 import { HTML } from './assets.mjs';
+import {withAcceptance,release,checkIds} from './acceptance.mjs';
 const num=v=>{if(v===null||v===undefined||/^(?:|—|-|#N\/A|#N\/D)$/i.test(String(v).trim()))return null;const s=String(v).trim().replace(/%/g,'').replace(/\s/g,'');const n=Number(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s);return Number.isFinite(n)?n:NaN};
 const validDate=v=>{let s=String(v??'').trim(),m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(m)s=`${m[3]}-${m[2]}-${m[1]}`;if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;let d=new Date(s+'T00:00:00Z');return Number.isNaN(d.valueOf())||d.toISOString().slice(0,10)!==s?null:s};
 const fieldSpecs=[['project','Código e nome do projeto','full'],['scope','Objeto do contrato','full'],['revision','Revisão'],['status','Data de status'],['previousStatus','Data da revisão anterior'],['planner','Responsável'],['role','Cargo','full']];
@@ -16,6 +17,16 @@ async function authorized(request,env){if(typeof env.HML_PASSWORD!=='string'||en
 async function readBody(request){const limit=160000;const n=Number(request.headers.get('Content-Length')||0);if(n>limit)throw new Error('Payload muito grande.');if(!request.body)throw new Error('Corpo ausente.');const reader=request.body.getReader();let chunks=[],total=0;while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>limit){await reader.cancel();throw new Error('Payload muito grande.');}chunks.push(value);}const data=new Uint8Array(total);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}return JSON.parse(new TextDecoder().decode(data));}
 export default {async fetch(request,env){const url=new URL(request.url);if(!(await authorized(request,env)))return new Response('Acesso restrito à homologação.',{status:401,headers:{...BASE_HEADERS,'WWW-Authenticate':'Basic realm="Volga Report HML", charset="UTF-8"','Content-Type':'text/plain; charset=utf-8'}});try{
 if(url.pathname==='/'&&request.method==='GET')return new Response(HTML,{headers:{...BASE_HEADERS,'Content-Type':'text/html; charset=utf-8'}});
+if(url.pathname==='/aceite'&&request.method==='GET')return new Response(withAcceptance(HTML),{headers:{...BASE_HEADERS,'Content-Type':'text/html; charset=utf-8'}});
+if(url.pathname==='/api/acceptance'&&request.method==='POST'){
+ if(request.headers.get('Origin')!==url.origin||request.headers.get('X-Volga-Write')!=='1'||!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||''))return json({error:'Origem ou formato não autorizado.'},403);
+ let checks,passed;
+ try{const data=await readBody(request);if(data?.release!==release||data?.declaredCorporate!==true||!data.checks||typeof data.checks!=='object'||Object.keys(data.checks).length!==checkIds.length||checkIds.some(k=>typeof data.checks[k]!=='boolean'))throw Error('Evidência inválida.');
+ checks=Object.fromEntries(checkIds.map(k=>[k,data.checks[k]]));passed=checkIds.every(k=>checks[k]);
+ }catch(e){return json({error:'Evidência inválida.'},400);}
+ const id=crypto.randomUUID();await env.DB.prepare('INSERT INTO vr02_acceptance(id,release,declared_corporate,passed,checks_json) VALUES (?,?,1,?,?)').bind(id,release,passed?1:0,JSON.stringify(checks)).run();return json({id,passed},201);
+}
+
 if(url.pathname==='/api/health'&&request.method==='GET'){await env.DB.prepare('SELECT 1 AS ok').first();return json({ok:true,environment:'homologacao',version:'2.2.0-alpha.2'});}
 if(url.pathname==='/api/reports'&&request.method==='GET'){const r=await env.DB.prepare('SELECT id,project,revision,status_date,source,created_at FROM reports ORDER BY created_at DESC,id DESC LIMIT 200').all();return json({items:r.results});}
 if(/^\/api\/reports\/[A-Za-z0-9_-]{1,80}$/.test(url.pathname)&&request.method==='GET'){const id=url.pathname.split('/').pop();const r=await env.DB.prepare('SELECT id,payload,source,created_at FROM reports WHERE id=?').bind(id).first();return r?json({id:r.id,report:JSON.parse(r.payload),source:r.source,created_at:r.created_at}):json({error:'Revisão não encontrada.'},404);}

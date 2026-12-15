@@ -1,0 +1,90 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unitarios:
+    name: Lint, tipos e testes unitários
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  telas:
+    name: Telas (Supabase local + navegador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Subir Supabase local (só banco, login e API)
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+
+      - name: Variáveis do Supabase local
+        run: |
+          supabase status -o env > /tmp/sb.env
+          valor() { grep -E "^$1=" /tmp/sb.env | head -1 | cut -d= -f2- | tr -d '"'; }
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(valor API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(valor ANON_KEY)"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(valor SERVICE_ROLE_KEY)"
+          } >> "$GITHUB_ENV"
+
+      - name: Banco de teste com dados fictícios
+        run: pnpm e2e:preparar
+
+      - run: pnpm build
+
+      - name: Navegador
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Testar as telas
+        run: pnpm test:e2e
+
+      - name: Fotos das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-das-telas
+          path: e2e/fotos/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Relatório do teste
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

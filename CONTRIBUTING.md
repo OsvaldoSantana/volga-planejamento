@@ -11,7 +11,7 @@ Descreva o problema do planejamento, a pessoa afetada e o resultado esperado. Pa
 1. Crie uma branch a partir da versão atual.
 2. Leia os arquivos relacionados e preserve [AGENTS.md](AGENTS.md).
 3. Faça uma alteração com propósito claro; mudanças de banco entram em migrações novas.
-4. Execute `pnpm lint`, `pnpm test` e `pnpm build` quando houver alteração de código; descreva bloqueios de ambiente.
+4. Execute `pnpm lint`, `pnpm test` e `pnpm build` quando houver alteração de código; descreva bloqueios de ambiente. O teste das telas (`pnpm test:e2e`, veja `e2e/README.md`) roda sozinho no GitHub em todo PR.
 5. Confira interface com dados fictícios. Para documentação, confira links, comandos e diagramas.
 6. Abra um pull request com problema, solução, evidências e limites da validação.
 

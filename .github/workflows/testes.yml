@@ -1,0 +1,124 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unitarios:
+    name: Lint, tipos e testes unitários
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  telas:
+    name: Telas (Supabase local + navegador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # A porta padrão do banco (54322) às vezes já está ocupada no runner do
+      # GitHub; aqui o banco local usa outras portas, só nesta execução.
+      - name: Portas livres para o banco local
+        run: |
+          sudo ss -ltnp | grep -E ':5432[0-9]' || true
+          sed -i -E 's/^port = 54322$/port = 55322/; s/^shadow_port = 54320$/shadow_port = 55320/' supabase/config.toml
+          grep -nE '^(port|shadow_port) =' supabase/config.toml
+
+      - name: Subir Supabase local (só banco, login e API)
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+
+      - name: Variáveis do Supabase local
+        run: |
+          supabase status -o env > /tmp/sb.env
+          valor() { grep -E "^$1=" /tmp/sb.env | head -1 | cut -d= -f2- | tr -d '"'; }
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(valor API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(valor ANON_KEY)"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(valor SERVICE_ROLE_KEY)"
+          } >> "$GITHUB_ENV"
+
+      - name: Banco de teste com dados fictícios
+        run: pnpm e2e:preparar
+
+      - run: pnpm build
+
+      - name: Navegador
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Testar as telas
+        run: pnpm test:e2e
+
+      - name: Fotos das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-das-telas
+          path: e2e/fotos/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Guarda as fotos também no ramo "fotos-das-telas" (só a última execução),
+      # para dar para ver direto no GitHub sem baixar o artefato.
+      - name: Fotos no ramo fotos-das-telas
+        if: success() && github.event.pull_request.head.repo.full_name == github.repository || success() && github.event_name != 'pull_request'
+        run: |
+          set -e
+          dir=$(mktemp -d)
+          cp -r e2e/fotos/. "$dir/"
+          cd "$dir"
+          {
+            echo "# Fotos das telas"
+            echo
+            echo "Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "Commit: ${{ github.sha }}"
+            echo
+            for f in $(find . -name '*.png' | sort); do echo "![${f#./}](${f#./})"; done
+          } > README.md
+          git init -q -b fotos-das-telas
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Fotos das telas de ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fotos-das-telas
+
+      - name: Relatório do teste
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

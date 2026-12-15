@@ -28,7 +28,7 @@ A direção evidenciada pelo código é centralizar a situação das obras e seu
 | Banco e regras de acesso | 🟢 Versionados | Oito arquivos em `supabase/migrations/` |
 | Kanban por situação do cronograma | 🟢 Implementado | `src/app/(app)/kanban/`, `src/components/volga/kanban-board.tsx`; admin e analista movem obras |
 | Configurações: listas, parâmetros de alerta e usuários | 🟢 Implementado | `src/app/(app)/config/`, `src/app/actions/configuracoes.ts` |
-| Testes automatizados | 🔵 Em andamento | `pnpm test` (Vitest) cobre as regras puras em `src/lib/dominio/`; telas e banco ainda sem teste automático |
+| Testes automatizados | 🟢 Pronto | `pnpm test` (Vitest) cobre as regras puras; `pnpm test:e2e` (Playwright) abre as telas contra um Supabase local com dados fictícios e roda em todo PR (veja `e2e/README.md`) |
 
 > [!NOTE]
 > “Implementado” indica presença no código. Não significa que uma instalação específica, seu banco ou suas credenciais foram homologados.

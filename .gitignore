@@ -44,3 +44,9 @@ next-env.d.ts
 # Supabase / Cloudflare (nossos)
 .open-next
 .wrangler
+
+# teste das telas (Playwright)
+/e2e/fotos/
+/playwright-report/
+/test-results/
+/blob-report/

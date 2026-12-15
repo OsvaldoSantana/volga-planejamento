@@ -107,3 +107,41 @@ test.describe('com login', () => {
     await foto(page, '07-configuracoes')
   })
 })
+
+test.describe('celular', () => {
+  test.skip(
+    ({ isMobile }) => !isMobile,
+    'O menu recolhível só existe na tela de celular'
+  )
+
+  let erros: string[] = []
+
+  test.beforeEach(async ({ page }) => {
+    erros = vigiarErros(page)
+    await entrar(page)
+  })
+
+  test.afterEach(() => {
+    expect(erros).toEqual([])
+  })
+
+  test('menu recolhe e o conteúdo usa a tela toda', async ({ page }) => {
+    // Menu fechado: o painel não pode passar da largura da tela.
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+    const larguras = await page.evaluate(() => ({
+      conteudo: document.documentElement.scrollWidth,
+      tela: window.innerWidth,
+    }))
+    expect(larguras.conteudo).toBeLessThanOrEqual(larguras.tela)
+
+    // Abre o menu pelo botão do cabeçalho e vai para o Kanban.
+    await page.getByRole('button', { name: 'Abrir menu' }).click()
+    const menu = page.getByRole('dialog')
+    await expect(menu.getByRole('link', { name: 'Kanban' })).toBeVisible()
+    await foto(page, '08-menu-aberto')
+    await menu.getByRole('link', { name: 'Kanban' }).click()
+    await expect(page).toHaveURL(/\/kanban$/)
+    await expect(menu).toBeHidden()
+    await expect(page.getByRole('heading', { name: 'Kanban' })).toBeVisible()
+  })
+})

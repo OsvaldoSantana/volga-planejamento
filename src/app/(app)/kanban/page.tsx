@@ -12,7 +12,7 @@ export default async function KanbanPage() {
   ])
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 md:p-8 space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-[var(--volga-deep)]">Kanban</h1>
         <p className="text-sm text-slate-600 mt-1">

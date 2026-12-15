@@ -13,7 +13,7 @@ export default async function DashboardPage() {
   const maiorPm = data.porPm[0]?.count ?? 1
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl">
+    <div className="p-4 md:p-8 space-y-8 max-w-7xl">
       <header>
         <h1 className="text-2xl font-bold text-[var(--volga-deep)]">
           Dashboard

@@ -44,9 +44,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # Versão fixa: com "latest" a ação consulta a API do GitHub sem
+      # credencial e falha quando o limite de consultas se esgota.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
 
       # A porta padrão do banco (54322) às vezes já está ocupada no runner do
       # GitHub; aqui o banco local usa outras portas, só nesta execução.

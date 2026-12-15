@@ -54,7 +54,7 @@ export default async function ObraDetalhePage({
     : obra.mobilizacao_texto ?? '—'
 
   return (
-    <div className="p-8 space-y-8 max-w-7xl">
+    <div className="p-4 md:p-8 space-y-8 max-w-7xl">
       {/* ── Breadcrumb + Header ───────────────────────── */}
       <div>
         <Link

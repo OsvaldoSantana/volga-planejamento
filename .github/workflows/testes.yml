@@ -33,6 +33,8 @@ jobs:
     name: Telas (Supabase local + navegador)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -86,6 +88,30 @@ jobs:
           path: e2e/fotos/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Guarda as fotos também no ramo "fotos-das-telas" (só a última execução),
+      # para dar para ver direto no GitHub sem baixar o artefato.
+      - name: Fotos no ramo fotos-das-telas
+        if: success() && github.event.pull_request.head.repo.full_name == github.repository || success() && github.event_name != 'pull_request'
+        run: |
+          set -e
+          dir=$(mktemp -d)
+          cp -r e2e/fotos/. "$dir/"
+          cd "$dir"
+          {
+            echo "# Fotos das telas"
+            echo
+            echo "Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "Commit: ${{ github.sha }}"
+            echo
+            for f in $(find . -name '*.png' | sort); do echo "![${f#./}](${f#./})"; done
+          } > README.md
+          git init -q -b fotos-das-telas
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Fotos das telas de ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fotos-das-telas
 
       - name: Relatório do teste
         if: failure()

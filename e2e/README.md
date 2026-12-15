@@ -12,7 +12,7 @@ a rodar se a URL do Supabase não for `127.0.0.1` ou `localhost`.
 ## No GitHub
 
 O workflow `.github/workflows/testes.yml` roda em todo PR e em todo push no
-`main`. As fotos ficam no artefato **fotos-das-telas** da execução.
+`main`. As fotos ficam no artefato **fotos-das-telas** da execução e no ramo `fotos-das-telas` (só a última execução).
 
 ## Na sua máquina
 

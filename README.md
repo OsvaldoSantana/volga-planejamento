@@ -26,9 +26,9 @@ A direção evidenciada pelo código é centralizar a situação das obras e seu
 | Dashboard por status, situação do cronograma e PM | 🟢 Implementado | `src/app/(app)/page.tsx`, `src/lib/queries/dashboard.ts` |
 | Lista, detalhe e edição de obra; registro de eventos | 🟢 Implementado | `src/app/(app)/obras/`, `src/app/actions/` |
 | Banco e regras de acesso | 🟢 Versionados | Oito arquivos em `supabase/migrations/` |
-| Kanban | 🟡 A definir | `src/app/(app)/kanban/page.tsx` está vazio |
-| Configurações | 🟣 Estrutura preliminar | A página apresenta um texto; não implementa a administração das listas |
-| Homologação e testes automatizados | 🟡 A definir | O manifesto oferece `lint` e `build`, sem script de testes |
+| Kanban por situação do cronograma | 🟢 Implementado | `src/app/(app)/kanban/`, `src/components/volga/kanban-board.tsx`; admin e analista movem obras |
+| Configurações: listas, parâmetros de alerta e usuários | 🟢 Implementado | `src/app/(app)/config/`, `src/app/actions/configuracoes.ts` |
+| Testes automatizados | 🔵 Em andamento | `pnpm test` (Vitest) cobre as regras puras em `src/lib/dominio/`; telas e banco ainda sem teste automático |
 
 > [!NOTE]
 > “Implementado” indica presença no código. Não significa que uma instalação específica, seu banco ou suas credenciais foram homologados.
@@ -105,7 +105,7 @@ Este quadro organiza o estado observado; **não estabelece novas entregas ou dat
 | --- | --- | --- |
 | Consulta da carteira e histórico | 🟢 Código disponível | Definir critérios de homologação com dados de teste |
 | Edição e registro de eventos por perfil | 🟢 Código disponível | Validar os papéis em uma instalação de desenvolvimento; criação de obras pelo importador administrativo |
-| Kanban e administração | 🟡 A definir | Confirmar escopo, prioridade e comportamento esperado |
+| Kanban e administração | 🔵 Código disponível | Conferir com a equipe a ordem das colunas e quem pode mover obras |
 | Reprodutibilidade | 🟡 A definir | Fixar Node e escolher dados sintéticos de demonstração |
 | Distribuição e manutenção | 🟡 A definir | Confirmar licença, responsáveis e adequação dos arquivos operacionais à visibilidade pública |
 
@@ -113,6 +113,7 @@ Este quadro organiza o estado observado; **não estabelece novas entregas ou dat
 
 ```bash
 pnpm lint
+pnpm test
 pnpm build
 ```
 

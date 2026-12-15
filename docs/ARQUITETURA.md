@@ -62,7 +62,8 @@ RLS significa **Row Level Security**, controle de acesso às linhas do banco. A 
 | pnpm | `packageManager` e lockfile | Usar o lockfile para reproduzir dependências |
 | Migrações do banco | Oito arquivos SQL | Preservar ordem e registrar novas mudanças em arquivos próprios |
 | Importação específica de Excel | Abas e posições fixas no script | Mudança de planilha exige revisão do importador |
-| Kanban e configurações incompletos | Página vazia e página textual | Não apresentar essas áreas como entregas prontas |
+| Regras de negócio em funções puras | `src/lib/dominio/` com testes em `__tests__/` | Kanban, alertas e listas podem ser testados sem banco; as ações repetem a checagem de papel e o RLS continua valendo |
+| Listas e alertas lidos do banco | `lista_opcoes` e `parametros_alerta` alimentam Kanban, edição de obra, registro de evento e tabela de obras | Valores fixos no código ficam só como reserva quando a tabela não responde |
 
 O motivo histórico de escolhas sem registro está **a definir**. A tabela descreve o que existe, sem atribuir justificativas não documentadas.
 

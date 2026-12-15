@@ -20,7 +20,7 @@ import { atualizarObra } from '@/app/actions/atualizar-obra'
 import type { ObraDetalhe } from '@/lib/queries/obra-detalhe'
 
 const STATUS = ['No prazo', 'Atenção', 'Bloqueado', 'Não avaliado'] as const
-const SITUACOES = [
+const SITUACOES_PADRAO = [
   'Em elaboração',
   'Estruturado – aguardando validação',
   'Em ajuste com o PM',
@@ -29,16 +29,46 @@ const SITUACOES = [
   'Em atualização periódica',
   'Não informada',
 ]
-const CADENCIAS = [
+const CADENCIAS_PADRAO = [
   'Semanal',
   'Quinzenal',
   'Mensal',
   'Sem recorrência definida',
   'Não informada',
 ]
-const MOBILIZACAO = ['Definida', 'Estimada', 'Não informada']
+const MOBILIZACAO_PADRAO = ['Definida', 'Estimada', 'Não informada']
 
-export function SheetEditarObra({ obra }: { obra: ObraDetalhe }) {
+export type OpcoesEdicao = {
+  situacoes: string[]
+  cadencias: string[]
+  mobilizacao: string[]
+}
+
+/** Mantém o valor atual da obra no select mesmo que tenha sido ocultado da lista. */
+function comAtual(
+  lista: string[] | undefined,
+  reserva: string[],
+  atual: string | null | undefined
+) {
+  const base = lista && lista.length ? lista : reserva
+  return atual && !base.includes(atual) ? [...base, atual] : base
+}
+
+export function SheetEditarObra({
+  obra,
+  opcoes,
+}: {
+  obra: ObraDetalhe
+  /** Vem de `lista_opcoes`; usa as listas fixas como reserva. */
+  opcoes?: OpcoesEdicao
+}) {
+  const SITUACOES = comAtual(opcoes?.situacoes, SITUACOES_PADRAO, obra.situacao_cronograma)
+  const CADENCIAS = comAtual(opcoes?.cadencias, CADENCIAS_PADRAO, obra.cadencia_reuniao)
+  const MOBILIZACAO = comAtual(
+    opcoes?.mobilizacao,
+    MOBILIZACAO_PADRAO,
+    obra.situacao_mobilizacao
+  )
   const [aberto, setAberto] = useState(false)
   const [pending, startTransition] = useTransition()
   const router = useRouter()

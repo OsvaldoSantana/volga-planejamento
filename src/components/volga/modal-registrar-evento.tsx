@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { registrarEvento } from '@/app/actions/registrar-evento'
 
-const TIPOS = [
+const TIPOS_PADRAO = [
   'Linha de base',
   'Definição de mobilização',
   'Envio para validação',
@@ -39,10 +39,14 @@ function hoje() {
 export function ModalRegistrarEvento({
   obraId,
   codigo,
+  tipos = TIPOS_PADRAO,
 }: {
   obraId: string
   codigo: string
+  /** Vem de `lista_opcoes` (categoria tipo_evento); reserva fixa se ausente. */
+  tipos?: string[]
 }) {
+  const TIPOS = tipos.length ? tipos : TIPOS_PADRAO
   const [aberto, setAberto] = useState(false)
   const [tipo, setTipo] = useState(TIPOS[0])
   const [data, setData] = useState(hoje())

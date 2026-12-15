@@ -7,7 +7,7 @@
 1. Prepare um projeto Supabase de desenvolvimento ou instalação local compatível.
 2. Aplique [supabase/migrations/](../supabase/migrations/) em ordem de nome: catálogos, tabelas, perfil, políticas, indicadores e correções.
 3. Crie um usuário de teste em Auth. A migração `0004` cria seu perfil como `leitor`.
-4. Com o responsável pelo ambiente, atribua o papel adequado ao teste. Não há tela completa de administração de usuários.
+4. O primeiro administrador ainda precisa ser definido direto no banco (`profiles.papel = 'admin'`). Depois disso, os papéis dos demais usuários são alterados em **Configurações → Usuários**.
 5. Preencha `.env.local`, inicie a aplicação e confira login, leitura e edição com dados fictícios.
 
 [supabase/config.toml](../supabase/config.toml) é a configuração versionada. A CLI não tem versão fixada; confira os comandos disponíveis na instalação antes de executar migrações. Não é necessário alterar produção para estudar a aplicação.
@@ -48,7 +48,7 @@ Confira quantidade de obras, datas e eventos. Essa operação administrativa nã
 | Volta ao login | Usuário criado e sessão válida |
 | Leitura funciona, edição falha | Papel, perfil ativo e políticas RLS |
 | Indicadores vazios | Obras não arquivadas, fases e eventos datados |
-| Kanban vazio | Página ainda sem implementação |
+| Kanban vazio | Obras não arquivadas e permissão de leitura; coluna fora da lista indica situação que não está em `lista_opcoes` |
 | Importação interrompida | Formato das abas, credencial administrativa e estado parcial antes de repetir |
 
 ## Decisões pendentes

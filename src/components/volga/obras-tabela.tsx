@@ -6,12 +6,23 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { StatusChip } from './status-chip'
 import type { ObraLinha } from '@/lib/queries/obras'
+import {
+  nivelSemInteracao,
+  PARAMETROS_PADRAO,
+  type Parametros,
+} from '@/lib/dominio/alertas'
 
 type Status = ObraLinha['status']
 
 const STATUS: Status[] = ['No prazo', 'Atenção', 'Bloqueado', 'Não avaliado']
 
-export function ObrasTabela({ obras }: { obras: ObraLinha[] }) {
+export function ObrasTabela({
+  obras,
+  parametros = PARAMETROS_PADRAO,
+}: {
+  obras: ObraLinha[]
+  parametros?: Parametros
+}) {
   const [busca, setBusca] = useState('')
   const [statusFiltro, setStatusFiltro] = useState<Status | 'todos'>('todos')
   const [pmFiltro, setPmFiltro] = useState<string | 'todos'>('todos')
@@ -164,11 +175,11 @@ export function ObrasTabela({ obras }: { obras: ObraLinha[] }) {
                     ) : (
                       <span
                         className={
-                          o.dias_sem_interacao > 14
-                            ? 'text-red-700 font-medium'
-                            : o.dias_sem_interacao > 7
-                            ? 'text-amber-700 font-medium'
-                            : ''
+                          {
+                            critico: 'text-red-700 font-medium',
+                            alerta: 'text-amber-700 font-medium',
+                            ok: '',
+                          }[nivelSemInteracao(o.dias_sem_interacao, parametros)]
                         }
                       >
                         {o.dias_sem_interacao}d atrás

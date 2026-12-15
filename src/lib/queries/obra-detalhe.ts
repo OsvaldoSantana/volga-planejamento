@@ -61,11 +61,21 @@ export async function getObraDetalhe(codigo: string) {
     .order('data_evento', { ascending: false, nullsFirst: false })
     .order('criado_em', { ascending: false })
 
-  const fasesFormatadas: FaseObra[] = (fases ?? []).map((f: any) => ({
+  type FaseEpc = { nome: string; ordem: number; cor: string }
+  type FaseLinha = {
+    fase_epc_id: number
+    progresso: number
+    status: string
+    // O PostgREST pode devolver a relação como objeto ou lista de um item.
+    fases_epc: FaseEpc | FaseEpc[] | null
+  }
+  const umaFase = (r: FaseLinha['fases_epc']) => (Array.isArray(r) ? r[0] : r)
+
+  const fasesFormatadas: FaseObra[] = ((fases ?? []) as unknown as FaseLinha[]).map((f) => ({
     fase_epc_id: f.fase_epc_id,
-    nome: f.fases_epc?.nome ?? '',
-    cor: f.fases_epc?.cor ?? '#94a3b8',
-    ordem: f.fases_epc?.ordem ?? 0,
+    nome: umaFase(f.fases_epc)?.nome ?? '',
+    cor: umaFase(f.fases_epc)?.cor ?? '#94a3b8',
+    ordem: umaFase(f.fases_epc)?.ordem ?? 0,
     progresso: f.progresso,
     status: f.status,
   }))

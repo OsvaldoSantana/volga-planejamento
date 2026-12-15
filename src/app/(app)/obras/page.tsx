@@ -1,10 +1,11 @@
 import { ObrasTabela } from '@/components/volga/obras-tabela'
 import { listarObras } from '@/lib/queries/obras'
+import { getParametros } from '@/lib/queries/catalogos'
 
 export const dynamic = 'force-dynamic'
 
 export default async function ObrasPage() {
-  const obras = await listarObras()
+  const [obras, parametros] = await Promise.all([listarObras(), getParametros()])
 
   return (
     <div className="p-8 space-y-6 max-w-7xl">
@@ -16,7 +17,7 @@ export default async function ObrasPage() {
         </p>
       </header>
 
-      <ObrasTabela obras={obras} />
+      <ObrasTabela obras={obras} parametros={parametros} />
     </div>
   )
 }

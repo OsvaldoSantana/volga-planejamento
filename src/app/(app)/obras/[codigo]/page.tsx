@@ -5,6 +5,9 @@ import { FaseStepper, type Fase } from '@/components/volga/fase-stepper'
 import { TimelineEventos } from '@/components/volga/timeline-eventos'
 import { Button } from '@/components/ui/button'
 import { getObraOuNotFound } from '@/lib/queries/obra-detalhe'
+import { getOpcoes } from '@/lib/queries/catalogos'
+import { valoresAtivos } from '@/lib/dominio/opcoes'
+import { ORDEM_SITUACAO_PADRAO } from '@/lib/dominio/situacao'
 import { ModalRegistrarEvento } from '@/components/volga/modal-registrar-evento'
 import { SheetEditarObra } from '@/components/volga/sheet-editar-obra'
 
@@ -22,7 +25,21 @@ export default async function ObraDetalhePage({
   params: Promise<{ codigo: string }>
 }) {
   const { codigo } = await params
-  const { obra, fases, eventos } = await getObraOuNotFound(codigo)
+  const [{ obra, fases, eventos }, opcoes] = await Promise.all([
+    getObraOuNotFound(codigo),
+    getOpcoes([
+      'situacao_cronograma',
+      'cadencia_reuniao',
+      'situacao_mobilizacao',
+      'tipo_evento',
+    ]),
+  ])
+  const opcoesEdicao = {
+    situacoes: valoresAtivos(opcoes, 'situacao_cronograma', ORDEM_SITUACAO_PADRAO),
+    cadencias: valoresAtivos(opcoes, 'cadencia_reuniao', []),
+    mobilizacao: valoresAtivos(opcoes, 'situacao_mobilizacao', []),
+  }
+  const tiposEvento = valoresAtivos(opcoes, 'tipo_evento', [])
 
   const fasesFormatadas: Fase[] = fases.map((f) => ({
     id: f.fase_epc_id,
@@ -82,8 +99,8 @@ export default async function ObraDetalhePage({
               <Paperclip className="h-3.5 w-3.5 mr-1.5" />
               Anexos
             </Button>
-           <SheetEditarObra obra={obra} />
-	   <ModalRegistrarEvento obraId={obra.id} codigo={obra.codigo} />
+           <SheetEditarObra obra={obra} opcoes={opcoesEdicao} />
+	   <ModalRegistrarEvento obraId={obra.id} codigo={obra.codigo} tipos={tiposEvento} />
           </div>
         </div>
       </div>

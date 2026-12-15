@@ -46,6 +46,14 @@ jobs:
         with:
           version: latest
 
+      # A porta padrão do banco (54322) às vezes já está ocupada no runner do
+      # GitHub; aqui o banco local usa outras portas, só nesta execução.
+      - name: Portas livres para o banco local
+        run: |
+          sudo ss -ltnp | grep -E ':5432[0-9]' || true
+          sed -i -E 's/^port = 54322$/port = 55322/; s/^shadow_port = 54320$/shadow_port = 55320/' supabase/config.toml
+          grep -nE '^(port|shadow_port) =' supabase/config.toml
+
       - name: Subir Supabase local (só banco, login e API)
         run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
 

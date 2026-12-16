@@ -1,0 +1,10 @@
+dist/
+.venv/
+__pycache__/
+*.mpp
+*.xlsx
+*.png
+*.qa.json
+*.env
+.env*
+private/

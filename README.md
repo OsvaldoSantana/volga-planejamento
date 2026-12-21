@@ -96,6 +96,7 @@ O Next.js organiza páginas e operações de servidor. O Supabase fornece autent
 | `supabase/migrations/` | Estrutura, catálogos, políticas e indicadores do banco |
 | `scripts/importar-excel.mjs` | Importação administrativa da planilha específica do projeto |
 | `docs/` | Arquitetura, configuração e explicações de manutenção |
+| `AGENTS.md` e `CLAUDE.md` | Regras para agentes de IA (Codex, Claude Code); o `CLAUDE.md` só aponta para o `AGENTS.md` |
 
 ## Planejamento e decisões abertas
 
